@@ -1,0 +1,2776 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ARDUINO DRONE // GROUND CONTROL</title>
+
+    <style>
+        /* =========================================================
+           GLOBAL
+        ========================================================= */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        :root {
+            --bg: #03070d;
+            --panel: rgba(8, 15, 25, 0.88);
+            --panel2: rgba(11, 21, 34, 0.95);
+            --border: rgba(0, 220, 255, 0.18);
+            --cyan: #00eaff;
+            --blue: #168cff;
+            --green: #00ff9d;
+            --yellow: #ffd43b;
+            --red: #ff416c;
+            --muted: #6d8199;
+            --text: #eaf7ff;
+        }
+
+        body {
+            background:
+                radial-gradient(circle at 50% -10%, rgba(0, 190, 255, .13), transparent 35%),
+                radial-gradient(circle at 0% 100%, rgba(0, 100, 255, .08), transparent 30%),
+                #03070d;
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            opacity: .18;
+            background-image:
+                linear-gradient(rgba(0, 220, 255, .025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 220, 255, .025) 1px, transparent 1px);
+            background-size: 45px 45px;
+            z-index: -1;
+        }
+
+        button,
+        input {
+            font-family: inherit;
+        }
+
+        /* =========================================================
+           SCROLLBAR
+        ========================================================= */
+
+        ::-webkit-scrollbar {
+            width: 7px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #02050a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #123b52;
+            border-radius: 10px;
+        }
+
+        /* =========================================================
+           HEADER
+        ========================================================= */
+
+        header {
+            height: 82px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            padding: 0 30px;
+
+            background: rgba(3, 8, 15, .88);
+            backdrop-filter: blur(18px);
+
+            border-bottom: 1px solid rgba(0, 234, 255, .16);
+
+            box-shadow:
+                0 10px 40px rgba(0, 0, 0, .35);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .drone-icon {
+            width: 50px;
+            height: 50px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border: 1px solid rgba(0, 234, 255, .5);
+            border-radius: 14px;
+
+            background:
+                linear-gradient(145deg,
+                    rgba(0, 234, 255, .12),
+                    rgba(0, 110, 255, .04));
+
+            box-shadow:
+                inset 0 0 20px rgba(0, 234, 255, .08),
+                0 0 25px rgba(0, 234, 255, .12);
+
+            font-size: 25px;
+        }
+
+        .logo h1 {
+            font-size: 20px;
+            letter-spacing: 3px;
+            font-weight: 700;
+        }
+
+        .logo p {
+            margin-top: 4px;
+            font-size: 9px;
+            letter-spacing: 3px;
+            color: var(--cyan);
+            opacity: .75;
+        }
+
+        /* =========================================================
+           CONNECTION STATUS
+        ========================================================= */
+
+        .connection {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+
+            padding: 10px 17px;
+
+            border: 1px solid rgba(0, 234, 255, .15);
+            border-radius: 50px;
+
+            background: rgba(7, 18, 29, .8);
+
+            box-shadow:
+                inset 0 0 15px rgba(0, 234, 255, .03);
+        }
+
+        .status-dot {
+            width: 9px;
+            height: 9px;
+
+            border-radius: 50%;
+
+            background: var(--yellow);
+
+            box-shadow:
+                0 0 8px var(--yellow),
+                0 0 18px var(--yellow);
+        }
+
+        .status-text {
+            font-size: 11px;
+            letter-spacing: 1px;
+            color: #a9bfd1;
+        }
+
+        /* =========================================================
+           MAIN
+        ========================================================= */
+
+        main {
+            width: 100%;
+            max-width: 1650px;
+            margin: auto;
+            padding: 25px;
+        }
+
+        /* =========================================================
+           SECTION LABEL
+        ========================================================= */
+
+        .section-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+
+            margin-bottom: 12px;
+
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: var(--cyan);
+        }
+
+        .section-label::before {
+            content: "";
+            width: 24px;
+            height: 1px;
+            background: var(--cyan);
+            box-shadow: 0 0 8px var(--cyan);
+        }
+
+        /* =========================================================
+           TELEMETRY
+        ========================================================= */
+
+        .future-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 13px;
+            margin-bottom: 14px;
+            padding: 13px 16px;
+            background:
+                linear-gradient(145deg,
+                    rgba(0, 180, 255, .07),
+                    rgba(5, 12, 22, .92));
+            border: 1px solid rgba(0, 234, 255, .14);
+            border-left: 2px solid var(--cyan);
+            border-radius: 10px;
+            box-shadow:
+                inset 0 0 20px rgba(0, 220, 255, .025),
+                0 8px 25px rgba(0, 0, 0, .18);
+        }
+
+        .future-note-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 27px;
+            height: 27px;
+            flex: 0 0 27px;
+            border: 1px solid rgba(0, 234, 255, .35);
+            border-radius: 7px;
+            color: var(--cyan);
+            font-size: 13px;
+            box-shadow: 0 0 12px rgba(0, 234, 255, .08);
+        }
+
+        .future-note-title {
+            color: var(--cyan);
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 1.8px;
+        }
+
+        .future-note-text {
+            margin-top: 5px;
+            color: #70859a;
+            font-size: 9px;
+            line-height: 1.65;
+            letter-spacing: .35px;
+        }
+
+        .telemetry {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+
+        .card {
+            position: relative;
+            overflow: hidden;
+
+            padding: 19px;
+
+            min-height: 125px;
+
+            background:
+                linear-gradient(145deg,
+                    rgba(12, 24, 38, .96),
+                    rgba(5, 11, 19, .96));
+
+            border: 1px solid rgba(0, 220, 255, .12);
+            border-radius: 14px;
+
+            box-shadow:
+                0 10px 35px rgba(0, 0, 0, .25),
+                inset 0 0 25px rgba(0, 220, 255, .025);
+
+            transition: .25s;
+        }
+
+        .card::after {
+            content: "";
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            right: -30px;
+            top: -30px;
+
+            border-radius: 50%;
+
+            background: rgba(0, 220, 255, .04);
+            filter: blur(2px);
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(0, 234, 255, .35);
+
+            box-shadow:
+                0 15px 40px rgba(0, 0, 0, .35),
+                0 0 25px rgba(0, 220, 255, .06);
+        }
+
+        .card-title {
+            color: #71869c;
+            font-size: 9px;
+            letter-spacing: 2px;
+        }
+
+        .card-value {
+            margin-top: 10px;
+
+            font-size: 25px;
+            font-weight: 700;
+
+            letter-spacing: 1px;
+        }
+
+        .card-small {
+            color: #596d83;
+            font-size: 9px;
+            margin-top: 6px;
+            letter-spacing: 1px;
+        }
+
+        /* =========================================================
+           BATTERY
+        ========================================================= */
+
+        .battery-bar {
+            width: 100%;
+            height: 5px;
+
+            margin-top: 13px;
+
+            overflow: hidden;
+
+            background: #172230;
+            border-radius: 20px;
+        }
+
+        .battery-level {
+            width: 0%;
+            height: 100%;
+
+            background: linear-gradient(90deg,
+                    #00d97d,
+                    #00ffb0);
+
+            border-radius: 20px;
+
+            box-shadow: 0 0 12px #00ff9d;
+
+            transition: width .5s;
+        }
+
+        /* =========================================================
+           MAIN GRID
+        ========================================================= */
+
+        .dashboard-grid {
+            display: grid;
+
+            grid-template-columns:
+                minmax(240px, 1fr) minmax(500px, 2.3fr) minmax(240px, 1fr);
+
+            gap: 18px;
+
+            align-items: stretch;
+        }
+
+        /* =========================================================
+           PANELS
+        ========================================================= */
+
+        .panel {
+            position: relative;
+
+            background:
+                linear-gradient(145deg,
+                    rgba(10, 19, 31, .95),
+                    rgba(4, 9, 16, .96));
+
+            border: 1px solid rgba(0, 220, 255, .12);
+            border-radius: 15px;
+
+            padding: 19px;
+
+            box-shadow:
+                0 15px 50px rgba(0, 0, 0, .28),
+                inset 0 0 35px rgba(0, 220, 255, .018);
+        }
+
+        .panel::before,
+        .panel::after {
+            content: "";
+            position: absolute;
+
+            width: 18px;
+            height: 18px;
+
+            pointer-events: none;
+        }
+
+        .panel::before {
+            top: -1px;
+            left: -1px;
+
+            border-top: 1px solid var(--cyan);
+            border-left: 1px solid var(--cyan);
+
+            opacity: .45;
+        }
+
+        .panel::after {
+            bottom: -1px;
+            right: -1px;
+
+            border-bottom: 1px solid var(--cyan);
+            border-right: 1px solid var(--cyan);
+
+            opacity: .45;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+
+            margin-bottom: 17px;
+        }
+
+        .panel-title {
+            font-size: 12px;
+            letter-spacing: 2px;
+            font-weight: 600;
+        }
+
+        .panel-subtitle {
+            margin-top: 5px;
+
+            color: #596f85;
+            font-size: 9px;
+            letter-spacing: 1px;
+        }
+
+        /* =========================================================
+           CAMERA
+        ========================================================= */
+
+        .camera-panel {
+            min-width: 0;
+        }
+
+        .camera {
+            position: relative;
+
+            width: 100%;
+            height: 535px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            overflow: hidden;
+
+            background:
+                radial-gradient(circle at center,
+                    rgba(0, 234, 255, .06),
+                    transparent 45%),
+                #02060b;
+
+            border: 1px solid rgba(0, 234, 255, .16);
+            border-radius: 10px;
+
+            box-shadow:
+                inset 0 0 50px rgba(0, 0, 0, .7);
+        }
+
+        .camera::before {
+            content: "";
+
+            position: absolute;
+            inset: 0;
+
+            background:
+                linear-gradient(rgba(0, 234, 255, .025) 1px,
+                    transparent 1px),
+                linear-gradient(90deg,
+                    rgba(0, 234, 255, .025) 1px,
+                    transparent 1px);
+
+            background-size: 40px 40px;
+
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        #cameraFeed {
+            width: 100%;
+            height: 100%;
+
+            object-fit: cover;
+
+            display: none;
+
+            position: relative;
+            z-index: 1;
+        }
+
+        .camera-grid {
+            position: absolute;
+            inset: 0;
+
+            background:
+                linear-gradient(rgba(255, 255, 255, .025) 1px,
+                    transparent 1px),
+                linear-gradient(90deg,
+                    rgba(255, 255, 255, .025) 1px,
+                    transparent 1px);
+
+            background-size: 45px 45px;
+
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .camera-live {
+            position: absolute;
+
+            top: 13px;
+            left: 13px;
+
+            padding: 6px 10px;
+
+            background: rgba(2, 8, 13, .8);
+
+            border: 1px solid rgba(255, 210, 0, .25);
+            border-radius: 5px;
+
+            color: var(--yellow);
+
+            font-size: 9px;
+            letter-spacing: 1px;
+
+            z-index: 10;
+        }
+
+        .camera-live::first-letter {
+            text-shadow: 0 0 10px currentColor;
+        }
+
+        .camera-crosshair {
+            position: absolute;
+
+            width: 105px;
+            height: 105px;
+
+            border:
+                1px solid rgba(0, 234, 255, .28);
+
+            border-radius: 50%;
+
+            z-index: 4;
+
+            pointer-events: none;
+        }
+
+        .camera-crosshair::before {
+            content: "";
+
+            position: absolute;
+
+            width: 1px;
+            height: 150%;
+
+            top: -25%;
+            left: 50%;
+
+            background: rgba(0, 234, 255, .2);
+        }
+
+        .camera-crosshair::after {
+            content: "";
+
+            position: absolute;
+
+            height: 1px;
+            width: 150%;
+
+            left: -25%;
+            top: 50%;
+
+            background: rgba(0, 234, 255, .2);
+        }
+
+        .camera-crosshair {
+            box-shadow:
+                0 0 20px rgba(0, 234, 255, .04);
+        }
+
+        .camera-text {
+            position: relative;
+            z-index: 5;
+
+            text-align: center;
+
+            color: #4c6176;
+
+            letter-spacing: 1px;
+        }
+
+        .camera-text span {
+            display: block;
+
+            margin-bottom: 13px;
+
+            font-size: 48px;
+
+            opacity: .55;
+        }
+
+        .camera-text small {
+            display: block;
+
+            margin-top: 8px;
+
+            font-size: 9px;
+            color: #3f5267;
+        }
+
+        /* =========================================================
+           NETWORK INPUT
+        ========================================================= */
+
+        .network {
+            display: flex;
+            gap: 9px;
+
+            margin-top: 12px;
+        }
+
+        .network input {
+            flex: 1;
+            min-width: 0;
+
+            padding: 12px;
+
+            color: white;
+
+            background: #050c14;
+
+            border: 1px solid rgba(0, 220, 255, .14);
+            border-radius: 7px;
+
+            outline: none;
+
+            font-size: 11px;
+        }
+
+        .network input:focus {
+            border-color: rgba(0, 234, 255, .55);
+
+            box-shadow:
+                0 0 15px rgba(0, 234, 255, .07);
+        }
+
+        .connect {
+            padding: 0 18px;
+
+            color: var(--cyan);
+
+            background:
+                linear-gradient(145deg,
+                    rgba(0, 220, 255, .08),
+                    rgba(0, 100, 255, .04));
+
+            border: 1px solid rgba(0, 234, 255, .45);
+            border-radius: 7px;
+
+            cursor: pointer;
+
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+
+            transition: .2s;
+        }
+
+        .connect:hover {
+            background: rgba(0, 234, 255, .13);
+
+            box-shadow:
+                0 0 20px rgba(0, 234, 255, .1);
+        }
+
+        /* =========================================================
+           GPS
+        ========================================================= */
+
+        .gps-map {
+            height: 190px;
+
+            position: relative;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            overflow: hidden;
+
+            background:
+                linear-gradient(30deg,
+                    #07101a 12%,
+                    #0a1622 12%,
+                    #0a1622 50%,
+                    #07101a 50%,
+                    #07101a 62%,
+                    #0a1622 62%);
+
+            background-size: 35px 35px;
+
+            border: 1px solid rgba(0, 220, 255, .12);
+            border-radius: 9px;
+        }
+
+        .gps-map::before {
+            content: "GPS // LIVE POSITION";
+
+            position: absolute;
+
+            top: 10px;
+            left: 11px;
+
+            color: #496177;
+
+            font-size: 8px;
+            letter-spacing: 2px;
+        }
+
+        .gps-map::after {
+            content: "";
+
+            position: absolute;
+
+            width: 100px;
+            height: 100px;
+
+            border: 1px solid rgba(0, 234, 255, .1);
+            border-radius: 50%;
+
+            box-shadow:
+                0 0 0 25px rgba(0, 234, 255, .025),
+                0 0 0 50px rgba(0, 234, 255, .018);
+        }
+
+        .gps-marker {
+            position: relative;
+            z-index: 3;
+
+            width: 13px;
+            height: 13px;
+
+            background: var(--cyan);
+
+            border-radius: 50%;
+
+            box-shadow:
+                0 0 0 8px rgba(0, 234, 255, .08),
+                0 0 20px var(--cyan),
+                0 0 40px rgba(0, 234, 255, .4);
+        }
+
+        .gps-data {
+            margin-top: 13px;
+
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+
+            gap: 8px;
+        }
+
+        .gps-item {
+            padding: 11px;
+
+            background:
+                linear-gradient(145deg,
+                    rgba(10, 22, 35, .85),
+                    rgba(5, 11, 18, .85));
+
+            border: 1px solid rgba(0, 220, 255, .08);
+            border-radius: 7px;
+        }
+
+        .gps-item span {
+            display: block;
+
+            margin-bottom: 5px;
+
+            color: #52687d;
+
+            font-size: 8px;
+            letter-spacing: 1px;
+        }
+
+        .gps-item strong {
+            font-size: 12px;
+            letter-spacing: .5px;
+        }
+
+        .online {
+            color: var(--green);
+            text-shadow: 0 0 8px rgba(0, 255, 157, .25);
+        }
+
+        .warning {
+            color: var(--yellow);
+        }
+
+        .danger {
+            color: var(--red);
+        }
+
+        /* =========================================================
+           MPU
+        ========================================================= */
+
+        .orientation {
+            height: 155px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            perspective: 500px;
+        }
+
+        .drone-model {
+            width: 115px;
+            height: 68px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border: 1px solid rgba(0, 234, 255, .5);
+            border-radius: 13px;
+
+            background:
+                linear-gradient(145deg,
+                    rgba(0, 234, 255, .08),
+                    rgba(0, 60, 100, .04));
+
+            font-size: 29px;
+
+            box-shadow:
+                0 0 25px rgba(0, 234, 255, .12),
+                inset 0 0 20px rgba(0, 234, 255, .04);
+
+            transition: transform .2s;
+        }
+
+        /* =========================================================
+           SAFETY
+        ========================================================= */
+
+        .safety-panel {
+            margin-top: 18px;
+        }
+
+        .safety-buttons {
+            display: grid;
+
+            grid-template-columns: 1fr 1fr;
+
+            gap: 13px;
+        }
+
+        .safety-button {
+            position: relative;
+
+            padding: 17px;
+
+            border-radius: 9px;
+
+            background: #07101a;
+
+            cursor: pointer;
+
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2px;
+
+            transition: .2s;
+        }
+
+        .land-button {
+            color: var(--yellow);
+
+            border: 1px solid rgba(255, 212, 59, .35);
+        }
+
+        .emergency-button {
+            color: var(--red);
+
+            border: 1px solid rgba(255, 65, 108, .35);
+        }
+
+        .land-button:hover {
+            background: rgba(255, 212, 59, .07);
+
+            box-shadow:
+                0 0 25px rgba(255, 212, 59, .08);
+        }
+
+        .emergency-button:hover {
+            background: rgba(255, 65, 108, .07);
+
+            box-shadow:
+                0 0 25px rgba(255, 65, 108, .08);
+        }
+
+        .safety-note {
+            margin-top: 11px;
+
+            color: #4f6377;
+
+            font-size: 9px;
+            line-height: 1.7;
+        }
+
+        /* =========================================================
+           CONNECTION MAP
+        ========================================================= */
+
+        .connection-panel {
+            margin-top: 18px;
+        }
+
+        .connection-image {
+            width: 100%;
+
+            max-height: 650px;
+
+            object-fit: contain;
+
+            display: block;
+
+            background: #02060b;
+
+            border: 1px solid rgba(0, 220, 255, .13);
+
+            border-radius: 9px;
+
+            padding: 5px;
+
+            box-shadow:
+                inset 0 0 35px rgba(0, 0, 0, .6);
+        }
+
+        /* =========================================================
+           COMPONENTS
+        ========================================================= */
+
+        .component-grid {
+            display: grid;
+
+            grid-template-columns:
+                repeat(5, 1fr);
+
+            gap: 12px;
+        }
+
+        .component {
+            padding: 16px;
+
+            background:
+                linear-gradient(145deg,
+                    rgba(10, 22, 35, .85),
+                    rgba(4, 10, 17, .9));
+
+            border: 1px solid rgba(0, 220, 255, .09);
+            border-radius: 9px;
+
+            transition: .2s;
+        }
+
+        .component:hover {
+            transform: translateY(-2px);
+            border-color: rgba(0, 234, 255, .25);
+        }
+
+        .component-name {
+            color: #52687d;
+
+            font-size: 8px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .component-value {
+            margin-top: 8px;
+
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        /* =========================================================
+           FOOTER
+        ========================================================= */
+
+        footer {
+            margin-top: 28px;
+
+            padding: 25px;
+
+            text-align: center;
+
+            color: #405267;
+
+            font-size: 9px;
+            line-height: 1.8;
+
+            letter-spacing: 1px;
+
+            border-top: 1px solid rgba(0, 220, 255, .08);
+        }
+
+        /* =========================================================
+           MESSAGE
+        ========================================================= */
+
+        #messageBox {
+            position: fixed;
+
+            bottom: 25px;
+            right: 25px;
+
+            max-width: 350px;
+
+            padding: 14px 19px;
+
+            background:
+                linear-gradient(145deg,
+                    rgba(10, 25, 39, .97),
+                    rgba(4, 10, 18, .97));
+
+            border: 1px solid rgba(0, 234, 255, .4);
+
+            border-radius: 9px;
+
+            color: white;
+
+            z-index: 9999;
+
+            font-size: 11px;
+            letter-spacing: .5px;
+
+            box-shadow:
+                0 10px 40px rgba(0, 0, 0, .5),
+                0 0 25px rgba(0, 234, 255, .08);
+
+            animation: messageIn .25s ease;
+        }
+
+        @keyframes messageIn {
+            from {
+                opacity: 0;
+                transform: translateY(15px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* =========================================================
+           RESPONSIVE
+        ========================================================= */
+
+        @media(max-width:1250px) {
+
+            .dashboard-grid {
+                grid-template-columns:
+                    1fr 1.8fr;
+            }
+
+            .dashboard-grid>.panel:last-child {
+                grid-column: 1 / -1;
+            }
+
+            .telemetry {
+                grid-template-columns:
+                    repeat(3, 1fr);
+            }
+
+            .component-grid {
+                grid-template-columns:
+                    repeat(3, 1fr);
+            }
+
+            .camera {
+                height: 500px;
+            }
+        }
+
+        @media(max-width:800px) {
+
+            header {
+                padding: 0 15px;
+            }
+
+            .connection {
+                display: none;
+            }
+
+            main {
+                padding: 15px;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .dashboard-grid>.panel:last-child {
+                grid-column: auto;
+            }
+
+            .telemetry {
+                grid-template-columns:
+                    1fr 1fr;
+            }
+
+            .component-grid {
+                grid-template-columns:
+                    1fr 1fr;
+            }
+
+            .camera {
+                height: 400px;
+            }
+
+            .safety-buttons {
+                grid-template-columns: 1fr;
+            }
+
+            .logo h1 {
+                font-size: 15px;
+                letter-spacing: 2px;
+            }
+
+            .logo p {
+                display: none;
+            }
+        }
+
+        @media(max-width:500px) {
+
+            .telemetry,
+            .component-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .camera {
+                height: 300px;
+            }
+
+            .network {
+                flex-direction: column;
+            }
+
+            .connect {
+                height: 42px;
+            }
+
+            .gps-data {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <!-- =========================================================
+     HEADER
+========================================================= -->
+
+    <header>
+
+        <div class="logo">
+
+            <div class="drone-icon">
+                🛸
+            </div>
+
+            <div>
+
+                <h1>
+                    ARDUINO DRONE
+                </h1>
+
+                <p>
+                    AUTONOMOUS GROUND CONTROL CENTER
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="connection">
+
+            <div class="status-dot" id="statusDot">
+            </div>
+
+            <div class="status-text" id="connectionText">
+
+                ESP32-CAM DISCONNECTED
+
+            </div>
+
+        </div>
+
+    </header>
+
+
+    <main>
+
+
+        <!-- =========================================================
+     TELEMETRY
+========================================================= -->
+
+        <section class="future-note">
+            <div class="future-note-icon">◈</div>
+            <div>
+                <div class="future-note-title">FUTURE ASPECTS // GPS LIVE COORDINATES</div>
+                <div class="future-note-text">
+                    Live GPS coordinates will be displayed in the telemetry and navigation
+                    panels once the GPS telemetry link is fully integrated with the
+                    flight controller and wireless communication system.
+                </div>
+            </div>
+        </section>
+
+
+        <div class="section-label">
+            LIVE TELEMETRY
+        </div>
+
+
+        <section class="telemetry">
+
+
+            <div class="card">
+
+                <div class="card-title">
+                    BATTERY
+                </div>
+
+                <div class="card-value" id="battery">
+
+                    --
+
+                </div>
+
+                <div class="battery-bar">
+
+                    <div class="battery-level" id="batteryBar">
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <div class="card-title">
+                    GPS SATELLITES
+                </div>
+
+                <div class="card-value" id="satellites">
+
+                    --
+
+                </div>
+
+                <div class="card-small">
+                    SATELLITE LOCK
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <div class="card-title">
+                    ALTITUDE
+                </div>
+
+                <div class="card-value" id="altitude">
+
+                    -- m
+
+                </div>
+
+                <div class="card-small">
+                    ABOVE GROUND
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <div class="card-title">
+                    SPEED
+                </div>
+
+                <div class="card-value" id="speed">
+
+                    -- m/s
+
+                </div>
+
+                <div class="card-small">
+                    GROUND VELOCITY
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <div class="card-title">
+                    FLIGHT STATUS
+                </div>
+
+                <div class="card-value" id="flightStatus">
+
+                    STANDBY
+
+                </div>
+
+                <div class="card-small">
+                    PHYSICAL REMOTE
+                </div>
+
+            </div>
+
+
+        </section>
+
+
+        <!-- =========================================================
+     MAIN DASHBOARD
+========================================================= -->
+
+        <section class="dashboard-grid">
+
+
+            <!-- =========================================================
+     GPS / MPU
+========================================================= -->
+
+            <div class="panel">
+
+                <div class="panel-header">
+
+                    <div>
+
+                        <div class="panel-title">
+                            NAVIGATION
+                        </div>
+
+                        <div class="panel-subtitle">
+                            GPS TELEMETRY // POSITION
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <div class="gps-map">
+
+                    <div class="gps-marker"></div>
+
+                </div>
+
+
+                <div class="gps-data">
+
+
+                    <div class="gps-item">
+
+                        <span>
+                            LATITUDE
+                        </span>
+
+                        <strong id="latitude">
+                            --
+                        </strong>
+
+                    </div>
+
+
+                    <div class="gps-item">
+
+                        <span>
+                            LONGITUDE
+                        </span>
+
+                        <strong id="longitude">
+                            --
+                        </strong>
+
+                    </div>
+
+
+                    <div class="gps-item">
+
+                        <span>
+                            SATELLITES
+                        </span>
+
+                        <strong id="gpsSat">
+                            --
+                        </strong>
+
+                    </div>
+
+
+                    <div class="gps-item">
+
+                        <span>
+                            GPS STATUS
+                        </span>
+
+                        <strong id="gpsStatus" class="warning">
+
+                            WAITING
+
+                        </strong>
+
+                    </div>
+
+
+                </div>
+
+
+                <!-- MPU -->
+
+                <div style="
+        margin-top:24px;
+        padding-top:19px;
+        border-top:1px solid rgba(0,220,255,.1);
+        ">
+
+                    <div class="panel-title">
+                        MPU6500
+                    </div>
+
+                    <div class="panel-subtitle">
+                        ATTITUDE // ORIENTATION
+                    </div>
+
+
+                    <div class="orientation">
+
+                        <div class="drone-model" id="droneModel">
+
+                            🛸
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="gps-data">
+
+
+                        <div class="gps-item">
+
+                            <span>
+                                ROLL
+                            </span>
+
+                            <strong id="roll">
+                                --
+                            </strong>
+
+                        </div>
+
+
+                        <div class="gps-item">
+
+                            <span>
+                                PITCH
+                            </span>
+
+                            <strong id="pitch">
+                                --
+                            </strong>
+
+                        </div>
+
+
+                        <div class="gps-item">
+
+                            <span>
+                                YAW
+                            </span>
+
+                            <strong id="yaw">
+                                --
+                            </strong>
+
+                        </div>
+
+
+                        <div class="gps-item">
+
+                            <span>
+                                SENSOR
+                            </span>
+
+                            <strong id="sensorStatus" class="warning">
+
+                                WAITING
+
+                            </strong>
+
+                        </div>
+
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- =========================================================
+     CAMERA
+========================================================= -->
+
+            <div class="panel camera-panel">
+
+
+                <div class="panel-header">
+
+                    <div>
+
+                        <div class="panel-title">
+                            VISUAL SYSTEM
+                        </div>
+
+                        <div class="panel-subtitle">
+                            ESP32-CAM // LIVE VIDEO STREAM
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <div class="camera">
+
+
+                    <img id="cameraFeed" alt="ESP32-CAM Live Feed">
+
+
+                    <div class="camera-grid"></div>
+
+
+                    <div class="camera-live" id="cameraStatus">
+
+                        ● OFFLINE
+
+                    </div>
+
+
+                    <div class="camera-crosshair"></div>
+
+
+                    <div class="camera-text" id="cameraPlaceholder">
+
+                        <span>
+                            📹
+                        </span>
+
+                        <div>
+                            CAMERA SYSTEM OFFLINE
+                        </div>
+
+                        <small>
+                            ENTER ESP32-CAM IP ADDRESS
+                        </small>
+
+                    </div>
+
+
+                </div>
+
+
+                <!-- IP -->
+
+                <div class="network">
+
+                    <input id="esp32IP" type="text" placeholder="ESP32-CAM IP ADDRESS" value="192.168.1.50">
+
+
+                    <button class="connect" onclick="connectESP32()">
+
+                        CONNECT
+
+                    </button>
+
+                </div>
+
+
+                <div class="panel-subtitle" style="margin-top:9px">
+
+                    STREAM:
+
+                    <span id="streamAddress">
+                        NOT CONNECTED
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <!-- =========================================================
+     SYSTEM
+========================================================= -->
+
+            <div class="panel">
+
+
+                <div class="panel-header">
+
+                    <div>
+
+                        <div class="panel-title">
+                            SYSTEM STATUS
+                        </div>
+
+                        <div class="panel-subtitle">
+                            HARDWARE MONITOR
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <div class="gps-data">
+
+
+                    <div class="gps-item">
+
+                        <span>
+                            FLIGHT CONTROL
+                        </span>
+
+                        <strong class="online">
+                            REMOTE
+                        </strong>
+
+                    </div>
+
+
+                    <div class="gps-item">
+
+                        <span>
+                            CAMERA
+                        </span>
+
+                        <strong id="cameraSystem" class="warning">
+
+                            OFFLINE
+
+                        </strong>
+
+                    </div>
+
+
+                    <div class="gps-item">
+
+                        <span>
+                            GPS
+                        </span>
+
+                        <strong id="gpsSystem" class="warning">
+
+                            WAITING
+
+                        </strong>
+
+                    </div>
+
+
+                    <div class="gps-item">
+
+                        <span>
+                            MPU6500
+                        </span>
+
+                        <strong id="mpuSystem" class="warning">
+
+                            WAITING
+
+                        </strong>
+
+                    </div>
+
+
+                </div>
+
+
+                <div style="
+        margin-top:25px;
+        padding-top:20px;
+        border-top:1px solid rgba(0,220,255,.1);
+        ">
+
+                    <div class="panel-title">
+                        CONTROL ARCHITECTURE
+                    </div>
+
+                    <div class="panel-subtitle" style="
+            margin-top:12px;
+            line-height:1.9;
+            ">
+
+                        FLIGHT CONTROL
+
+                        <br>
+
+                        <strong style="color:#00eaff">
+                            PHYSICAL REMOTE
+                        </strong>
+
+                        <br><br>
+
+                        TELEMETRY
+
+                        <br>
+
+                        <strong style="color:#00eaff">
+                            WIRELESS LINK
+                        </strong>
+
+                        <br><br>
+
+                        VIDEO
+
+                        <br>
+
+                        <strong style="color:#00eaff">
+                            ESP32-CAM
+                        </strong>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+        </section>
+
+
+        <!-- =========================================================
+     SAFETY
+========================================================= -->
+
+        <section class="panel safety-panel">
+
+
+            <div class="panel-header">
+
+                <div>
+
+                    <div class="panel-title">
+                        PILOT SAFETY
+                    </div>
+
+                    <div class="panel-subtitle">
+                        ALERT INTERFACE
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="safety-buttons">
+
+
+                <button class="safety-button land-button" onclick="landAlert()">
+
+                    🟡 &nbsp; LAND REQUEST
+
+                </button>
+
+
+                <button class="safety-button emergency-button" onclick="emergencyAlert()">
+
+                    🔴 &nbsp; EMERGENCY ALERT
+
+                </button>
+
+
+            </div>
+
+
+            <div class="safety-note">
+
+                Dashboard safety controls provide pilot alerts only.
+                Your physical drone remote remains responsible for
+                actual flight control.
+
+            </div>
+
+        </section>
+
+
+        <!-- =========================================================
+     CONNECTION MAP
+========================================================= -->
+
+        <section class="panel connection-panel">
+
+
+            <div class="panel-header">
+
+                <div>
+
+                    <div class="panel-title">
+                        HARDWARE ARCHITECTURE
+                    </div>
+
+                    <div class="panel-subtitle">
+                        COMPLETE DRONE CONNECTION MAP
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <img src="Screenshot 2026-08-19 075940.png" class="connection-image" alt="Arduino Drone Connection Map"
+                onerror="imageError(this)">
+
+
+        </section>
+
+
+        <!-- =========================================================
+     COMPONENTS
+========================================================= -->
+
+        <section class="panel" style="margin-top:18px">
+
+
+            <div class="panel-header">
+
+                <div>
+
+                    <div class="panel-title">
+                        HARDWARE MATRIX
+                    </div>
+
+                    <div class="panel-subtitle">
+                        SYSTEM COMPONENT STATUS
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="component-grid">
+
+
+                <div class="component">
+
+                    <div class="component-name">
+                        Flight Controller
+                    </div>
+
+                    <div class="component-value">
+                        Arduino
+                    </div>
+
+                    <div class="card-small online">
+                        ● REMOTE CONTROLLED
+                    </div>
+
+                </div>
+
+
+                <div class="component">
+
+                    <div class="component-name">
+                        Camera
+                    </div>
+
+                    <div class="component-value">
+                        ESP32-CAM
+                    </div>
+
+                    <div class="card-small warning" id="cameraComponent">
+
+                        ● WAITING
+
+                    </div>
+
+                </div>
+
+
+                <div class="component">
+
+                    <div class="component-name">
+                        Gyroscope
+                    </div>
+
+                    <div class="component-value">
+                        MPU6500
+                    </div>
+
+                    <div class="card-small warning" id="mpuComponent">
+
+                        ● WAITING
+
+                    </div>
+
+                </div>
+
+
+                <div class="component">
+
+                    <div class="component-name">
+                        Navigation
+                    </div>
+
+                    <div class="component-value">
+                        GPS
+                    </div>
+
+                    <div class="card-small warning" id="gpsComponent">
+
+                        ● WAITING
+
+                    </div>
+
+                </div>
+
+
+                <div class="component">
+
+                    <div class="component-name">
+                        Communication
+                    </div>
+
+                    <div class="component-value">
+                        Wi-Fi
+                    </div>
+
+                    <div class="card-small warning" id="wifiComponent">
+
+                        ● DISCONNECTED
+
+                    </div>
+
+                </div>
+
+
+            </div>
+
+        </section>
+
+
+    </main>
+
+
+    <!-- =========================================================
+     FOOTER
+========================================================= -->
+
+    <footer>
+
+        ARDUINO DRONE // GROUND CONTROL CENTER
+
+        <br>
+
+        ESP32-CAM • GPS • MPU6500 • TELEMETRY
+
+        <br>
+
+        EDUCATIONAL / EXPERIMENTAL INTERFACE
+
+    </footer>
+
+
+    <!-- =========================================================
+     JAVASCRIPT
+========================================================= -->
+
+    <script>
+
+
+        /* =========================================================
+           VARIABLES
+        ========================================================= */
+
+        let esp32IP = "";
+        let websocket = null;
+
+
+        /* =========================================================
+           MESSAGE
+        ========================================================= */
+
+        function showMessage(message) {
+
+            const old =
+                document.getElementById("messageBox");
+
+            if (old) {
+                old.remove();
+            }
+
+            const box =
+                document.createElement("div");
+
+            box.id = "messageBox";
+
+            box.innerText = message;
+
+            document.body.appendChild(box);
+
+            setTimeout(() => {
+
+                if (box) {
+                    box.remove();
+                }
+
+            }, 3500);
+
+        }
+
+
+        /* =========================================================
+           LAND
+        ========================================================= */
+
+        function landAlert() {
+
+            showMessage(
+                "🟡 LAND REQUEST — USE PHYSICAL REMOTE"
+            );
+
+            document.getElementById(
+                "flightStatus"
+            ).innerText = "LAND REQUEST";
+
+        }
+
+
+        /* =========================================================
+           EMERGENCY
+        ========================================================= */
+
+        function emergencyAlert() {
+
+            showMessage(
+                "🔴 EMERGENCY — USE PHYSICAL REMOTE NOW"
+            );
+
+            document.getElementById(
+                "flightStatus"
+            ).innerText = "EMERGENCY";
+
+        }
+
+
+        /* =========================================================
+           CONNECT ESP32-CAM
+        ========================================================= */
+
+        function connectESP32() {
+
+            esp32IP =
+                document
+                    .getElementById("esp32IP")
+                    .value
+                    .trim();
+
+            if (!esp32IP) {
+
+                showMessage(
+                    "ENTER ESP32-CAM IP ADDRESS"
+                );
+
+                return;
+            }
+
+
+            const streamURL =
+                "http://" +
+                esp32IP +
+                ":81/stream";
+
+
+            const camera =
+                document.getElementById(
+                    "cameraFeed"
+                );
+
+
+            camera.src = streamURL;
+
+
+            document.getElementById(
+                "streamAddress"
+            ).innerText = streamURL;
+
+
+            camera.onload = function () {
+
+                camera.style.display = "block";
+
+                document.getElementById(
+                    "cameraPlaceholder"
+                ).style.display = "none";
+
+
+                document.getElementById(
+                    "cameraStatus"
+                ).innerText = "● LIVE";
+
+
+                document.getElementById(
+                    "cameraStatus"
+                ).style.color =
+                    "#00ff9d";
+
+
+                document.getElementById(
+                    "cameraSystem"
+                ).innerText =
+                    "ONLINE";
+
+
+                document.getElementById(
+                    "cameraSystem"
+                ).className =
+                    "online";
+
+
+                document.getElementById(
+                    "cameraComponent"
+                ).innerText =
+                    "● ONLINE";
+
+
+                document.getElementById(
+                    "cameraComponent"
+                ).className =
+                    "card-small online";
+
+
+                document.getElementById(
+                    "wifiComponent"
+                ).innerText =
+                    "● LINK ACTIVE";
+
+
+                document.getElementById(
+                    "wifiComponent"
+                ).className =
+                    "card-small online";
+
+
+                setConnection(
+                    true,
+                    "ESP32-CAM CONNECTED"
+                );
+
+
+                showMessage(
+                    "ESP32-CAM CONNECTED"
+                );
+
+            };
+
+
+            camera.onerror = function () {
+
+                camera.style.display = "none";
+
+                document.getElementById(
+                    "cameraPlaceholder"
+                ).style.display =
+                    "block";
+
+
+                document.getElementById(
+                    "cameraStatus"
+                ).innerText =
+                    "● OFFLINE";
+
+
+                document.getElementById(
+                    "cameraStatus"
+                ).style.color =
+                    "#ffd43b";
+
+
+                document.getElementById(
+                    "cameraSystem"
+                ).innerText =
+                    "OFFLINE";
+
+
+                document.getElementById(
+                    "cameraSystem"
+                ).className =
+                    "warning";
+
+
+                setConnection(
+                    false,
+                    "ESP32-CAM CONNECTION FAILED"
+                );
+
+
+                showMessage(
+                    "CAMERA CONNECTION FAILED"
+                );
+
+            };
+
+
+            connectTelemetry();
+
+        }
+
+
+        /* =========================================================
+           CONNECTION STATUS
+        ========================================================= */
+
+        function setConnection(
+            connected,
+            message
+        ) {
+
+            const dot =
+                document.getElementById(
+                    "statusDot"
+                );
+
+
+            const text =
+                document.getElementById(
+                    "connectionText"
+                );
+
+
+            text.innerText = message;
+
+
+            if (connected) {
+
+                dot.style.background =
+                    "#00ff9d";
+
+                dot.style.boxShadow =
+                    "0 0 8px #00ff9d, 0 0 18px #00ff9d";
+
+            }
+
+            else {
+
+                dot.style.background =
+                    "#ffd43b";
+
+                dot.style.boxShadow =
+                    "0 0 8px #ffd43b, 0 0 18px #ffd43b";
+
+            }
+
+        }
+
+
+        /* =========================================================
+           TELEMETRY WEBSOCKET
+        ========================================================= */
+
+        function connectTelemetry() {
+
+            if (!esp32IP) {
+                return;
+            }
+
+
+            try {
+
+                if (websocket) {
+                    websocket.close();
+                }
+
+
+                websocket =
+                    new WebSocket(
+                        "ws://" +
+                        esp32IP +
+                        ":82"
+                    );
+
+
+                websocket.onopen =
+                    function () {
+
+                        console.log(
+                            "Telemetry connected"
+                        );
+
+                        showMessage(
+                            "TELEMETRY LINK CONNECTED"
+                        );
+
+                    };
+
+
+                websocket.onmessage =
+                    function (event) {
+
+                        try {
+
+                            const data =
+                                JSON.parse(
+                                    event.data
+                                );
+
+                            updateTelemetry(data);
+
+                        }
+
+                        catch (error) {
+
+                            console.log(
+                                "Invalid telemetry",
+                                event.data
+                            );
+
+                        }
+
+                    };
+
+
+                websocket.onerror =
+                    function () {
+
+                        console.log(
+                            "Telemetry connection error"
+                        );
+
+                    };
+
+
+                websocket.onclose =
+                    function () {
+
+                        console.log(
+                            "Telemetry disconnected"
+                        );
+
+                    };
+
+            }
+
+            catch (error) {
+
+                console.log(
+                    "WebSocket unavailable",
+                    error
+                );
+
+            }
+
+        }
+
+
+        /* =========================================================
+           UPDATE TELEMETRY
+        ========================================================= */
+
+        function updateTelemetry(data) {
+
+
+            /* BATTERY */
+
+            if (
+                typeof data.battery !==
+                "undefined"
+            ) {
+
+                const battery =
+                    Number(data.battery);
+
+
+                document.getElementById(
+                    "battery"
+                ).innerText =
+                    battery + "%";
+
+
+                document.getElementById(
+                    "batteryBar"
+                ).style.width =
+                    Math.max(
+                        0,
+                        Math.min(
+                            100,
+                            battery
+                        )
+                    ) + "%";
+
+            }
+
+
+            /* SATELLITES */
+
+            if (
+                typeof data.satellites !==
+                "undefined"
+            ) {
+
+                document.getElementById(
+                    "satellites"
+                ).innerText =
+                    data.satellites;
+
+
+                document.getElementById(
+                    "gpsSat"
+                ).innerText =
+                    data.satellites;
+
+            }
+
+
+            /* ALTITUDE */
+
+            if (
+                typeof data.altitude !==
+                "undefined"
+            ) {
+
+                document.getElementById(
+                    "altitude"
+                ).innerText =
+                    Number(
+                        data.altitude
+                    ).toFixed(1) +
+                    " m";
+
+            }
+
+
+            /* SPEED */
+
+            if (
+                typeof data.speed !==
+                "undefined"
+            ) {
+
+                document.getElementById(
+                    "speed"
+                ).innerText =
+                    Number(
+                        data.speed
+                    ).toFixed(1) +
+                    " m/s";
+
+            }
+
+
+            /* LATITUDE */
+
+            if (
+                typeof data.latitude !==
+                "undefined"
+            ) {
+
+                document.getElementById(
+                    "latitude"
+                ).innerText =
+                    Number(
+                        data.latitude
+                    ).toFixed(6) +
+                    "°";
+
+            }
+
+
+            /* LONGITUDE */
+
+            if (
+                typeof data.longitude !==
+                "undefined"
+            ) {
+
+                document.getElementById(
+                    "longitude"
+                ).innerText =
+                    Number(
+                        data.longitude
+                    ).toFixed(6) +
+                    "°";
+
+            }
+
+
+            /* ROLL */
+
+            if (
+                typeof data.roll !==
+                "undefined"
+            ) {
+
+                document.getElementById(
+                    "roll"
+                ).innerText =
+                    Number(
+                        data.roll
+                    ).toFixed(1) +
+                    "°";
+
+            }
+
+
+            /* PITCH */
+
+            if (
+                typeof data.pitch !==
+                "undefined"
+            ) {
+
+                document.getElementById(
+                    "pitch"
+                ).innerText =
+                    Number(
+                        data.pitch
+                    ).toFixed(1) +
+                    "°";
+
+            }
+
+
+            /* YAW */
+
+            if (
+                typeof data.yaw !==
+                "undefined"
+            ) {
+
+                document.getElementById(
+                    "yaw"
+                ).innerText =
+                    Number(
+                        data.yaw
+                    ).toFixed(1) +
+                    "°";
+
+            }
+
+
+            /* GPS */
+
+            if (data.gps === true) {
+
+                document.getElementById(
+                    "gpsStatus"
+                ).innerText =
+                    "FIXED";
+
+
+                document.getElementById(
+                    "gpsStatus"
+                ).className =
+                    "online";
+
+
+                document.getElementById(
+                    "gpsSystem"
+                ).innerText =
+                    "FIXED";
+
+
+                document.getElementById(
+                    "gpsSystem"
+                ).className =
+                    "online";
+
+
+                document.getElementById(
+                    "gpsComponent"
+                ).innerText =
+                    "● ONLINE";
+
+
+                document.getElementById(
+                    "gpsComponent"
+                ).className =
+                    "card-small online";
+
+            }
+
+
+            /* MPU */
+
+            if (data.mpu === true) {
+
+                document.getElementById(
+                    "sensorStatus"
+                ).innerText =
+                    "ONLINE";
+
+
+                document.getElementById(
+                    "sensorStatus"
+                ).className =
+                    "online";
+
+
+                document.getElementById(
+                    "mpuSystem"
+                ).innerText =
+                    "ONLINE";
+
+
+                document.getElementById(
+                    "mpuSystem"
+                ).className =
+                    "online";
+
+
+                document.getElementById(
+                    "mpuComponent"
+                ).innerText =
+                    "● ONLINE";
+
+
+                document.getElementById(
+                    "mpuComponent"
+                ).className =
+                    "card-small online";
+
+            }
+
+
+            /* DRONE ORIENTATION */
+
+            if (
+
+                typeof data.roll !==
+                "undefined" &&
+
+                typeof data.pitch !==
+                "undefined" &&
+
+                typeof data.yaw !==
+                "undefined"
+
+            ) {
+
+                document.getElementById(
+                    "droneModel"
+                ).style.transform =
+
+                    "rotateX(" +
+                    data.pitch +
+                    "deg) " +
+
+                    "rotateY(" +
+                    data.roll +
+                    "deg) " +
+
+                    "rotateZ(" +
+                    data.yaw +
+                    "deg)";
+
+            }
+
+        }
+
+
+        /* =========================================================
+           CONNECTION MAP ERROR
+        ========================================================= */
+
+        function imageError(image) {
+
+            image.style.display = "none";
+
+            showMessage(
+                "CONNECTION MAP IMAGE NOT FOUND"
+            );
+
+        }
+
+
+        /* =========================================================
+           START
+        ========================================================= */
+
+        console.log(
+            "ARDUINO DRONE GROUND CONTROL CENTER"
+        );
+
+        console.log(
+            "FUTURISTIC INTERFACE LOADED"
+        );
+
+        console.log(
+            "Telemetry monitoring active"
+        );
+
+        console.log(
+            "Physical remote remains flight controller"
+        );
+
+
+    </script>
+
+
+</body>
+
+</html>
